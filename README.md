@@ -15,7 +15,7 @@ Or copy this folder to `public/scripts/extensions/third-party/landing-page/`.
 
 | Shortcut | Action |
 | --- | --- |
-| `Ctrl+L` | Toggle the landing page |
+| `Alt+L` | Toggle the landing page |
 | `Ctrl+K` | Focus the character search (or the filter inside "View all") |
 | `Esc` | Close the open popup |
 
