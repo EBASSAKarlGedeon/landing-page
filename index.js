@@ -3,7 +3,7 @@
 import { eventSource, event_types } from "../../../../script.js";
 import { extensionName, extensionFolderPath } from "./src/config.js";
 import { loadSettings, onEnabledChange } from "./src/settings.js";
-import { onChatChanged, updateLanding, onAltL } from "./src/landing.js";
+import { onChatChanged, updateLanding, onCtrlL } from "./src/landing.js";
 import { invalidateChatData } from "./src/chatData.js";
 
 jQuery(async () => {
@@ -16,8 +16,8 @@ jQuery(async () => {
         $("#landing_page_enabled").on("input", onEnabledChange);
         loadSettings();
 
-        // Global shortcut: Alt+L toggles the landing page (both directions)
-        document.addEventListener("keydown", onAltL);
+        // Global shortcut: Ctrl+L toggles the landing page (both directions)
+        document.addEventListener("keydown", onCtrlL);
 
         eventSource.on(event_types.CHAT_CHANGED, onChatChanged);
         // Character list loads after we do — refresh when it's ready

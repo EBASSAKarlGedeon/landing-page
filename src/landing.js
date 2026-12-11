@@ -158,17 +158,14 @@ function onCtrlK(e) {
     }
 }
 
-// Alt+L: toggle the landing page from anywhere.
+// Ctrl+L: toggle the landing page from anywhere.
 // Registered permanently at init (see index.js) so it works both ways.
-// Alt rather than Ctrl+L: browsers reserve Ctrl+L (focus address bar) and
-// never deliver it to the page. No isChatOpen() check on the show path —
-// the shortcut IS the manual control, so it must work from inside a chat too.
-export function onAltL(e) {
-    if (!e.altKey || e.key.toLowerCase() !== "l") return;
+export function onCtrlL(e) {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "l") return;
     e.preventDefault();
     if (ui.landingRoot) {
         hideLanding(true);
-    } else {
+    } else if (!isChatOpen()) {
         // Re-show even after a manual exit — the shortcut IS the manual control
         ui.manuallyExited = false;
         showLanding();
