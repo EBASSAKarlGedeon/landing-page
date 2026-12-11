@@ -6,7 +6,7 @@ import { extension_settings, getContext } from "../../../../extensions.js";
 import { saveSettingsDebounced } from "../../../../../script.js";
 import { extensionName } from "./config.js";
 import { ui } from "./state.js";
-import { getChatData, waitForCharacters, isChatLive } from "./chatData.js";
+import { getChatData, waitForCharacters } from "./chatData.js";
 import { renderCharacterCard, toggleFavorite, preloadCharacterAvatars } from "./characterCards.js";
 import { getAllTags, isTagExcluded, toggleTagExclusion, isCharacterExcluded } from "./tagFilter.js";
 import { renderMyChats } from "./myChats.js";
@@ -22,14 +22,7 @@ const SORTS = [
     { id: "newest", label: "Newest first" },
     { id: "oldest", label: "Oldest first" },
     { id: "name", label: "Name (A–Z)" },
-    { id: "favorites", label: "Favorites first" },
 ];
-
-// Older settings and imported themes may carry ST's own sort ids.
-function normalizeSort(sort) {
-    if (sort === "date_created") return "newest";
-    return SORTS.some(s => s.id === sort) ? sort : "newest";
-}
 
 // Ephemeral UI state. Tag exclusions persist in extension settings.
 const gridState = {
@@ -39,35 +32,22 @@ const gridState = {
     shown: PAGE_SIZE,
 };
 
-// Chat count per character avatar, carried across re-renders of the section.
-let gridStats = { counts: new Map() };
+// Loaded once per landing show; reused while filtering.
+let gridData = { characters: [], counts: new Map(), latest: new Map() };
 
 function charDate(character) {
     return parseTimestamp(character?.date_added ?? character?.data?.date_added ?? 0);
 }
 
-function isFavorite(character) {
-    // `.fav` is a truthy flag that can arrive as 'true', not a boolean.
-    return !!(character?.fav || character?.fav == 'true');
-}
-
-// ST's "favorites first": starred characters lead, each group alphabetical.
-function toFavoritesOrder(list) {
-    const byName = (a, b) => String(a.name ?? '').localeCompare(String(b.name ?? ''), undefined, { sensitivity: 'base' });
-    return [...list.filter(isFavorite).sort(byName), ...list.filter(c => !isFavorite(c))];
-}
-
 function visibleCharacters() {
-    // Read the live list at render time, so renames and edits need no reload.
-    let list = (getContext().characters || []).filter(c => !isCharacterExcluded(c));
-    if (gridState.favoritesOnly) list = list.filter(isFavorite);
+    let list = gridData.characters.filter(c => !isCharacterExcluded(c));
+    if (gridState.favoritesOnly) list = list.filter(c => c.fav);
     const q = gridState.search.trim().toLowerCase();
     if (q) list = list.filter(c => String(c.name ?? "").toLowerCase().includes(q));
 
     switch (gridState.sort) {
         case "oldest": list.sort((a, b) => charDate(a) - charDate(b)); break;
         case "name": list.sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? ""))); break;
-        case "favorites": list = toFavoritesOrder(list); break;
         default: list.sort((a, b) => charDate(b) - charDate(a));
     }
     return list;
@@ -111,7 +91,7 @@ function renderGrid(container) {
     const shown = list.slice(0, gridState.shown);
     preloadCharacterAvatars(shown);
     for (const character of shown) {
-        gridEl.appendChild(renderCharacterCard(character, gridStats.counts.get(character.avatar) || 0, {
+        gridEl.appendChild(renderCharacterCard(character, gridData.counts.get(character.avatar) || 0, {
             onFavoriteToggle: async (c) => {
                 await toggleFavorite(c);
                 renderGrid(container); // refresh hearts + favorites pill
@@ -161,40 +141,28 @@ function renderGrid(container) {
     });
 }
 
-/**
- * (Re)builds the section.
- * @param {HTMLElement} container
- * @param {{resetView?: boolean}} [options] resetView (default: true while the
- *   section is not built yet) also resets paging, sort and search, which is what
- *   a fresh landing show wants. A live refresh passes false, so the user's
- *   current sort and search stay put.
- */
-export async function renderCharacterGrid(container, { resetView } = {}) {
+export async function renderCharacterGrid(container) {
     if (!container) return;
-    const firstBuild = !container.querySelector(".stlp-char-grid");
-    if (resetView === undefined) resetView = firstBuild;
-    if (firstBuild) container.innerHTML = `<div class="stlp-placeholder">Loading characters…</div>`;
+    container.innerHTML = `<div class="stlp-placeholder">Loading characters…</div>`;
     try {
-        const [, allChats] = await Promise.all([
+        const [characters, allChats] = await Promise.all([
             waitForCharacters(),
             getChatData().catch(() => []),
         ]);
 
         const counts = new Map();
+        const latest = new Map();
         for (const entry of allChats) {
-            if (!entry.character || !isChatLive(entry)) continue; // groups, deleted
+            if (!entry.character) continue; // group chats
             const avatar = entry.character.avatar;
             counts.set(avatar, (counts.get(avatar) || 0) + 1);
+            if (!latest.has(avatar)) latest.set(avatar, entry); // already sorted desc
         }
-        gridStats = { counts };
+        gridData = { characters, counts, latest };
 
-        if (resetView) {
-            gridState.shown = PAGE_SIZE;
-            gridState.sort = normalizeSort(currentSettings().defaultSort);
-            gridState.search = ""; // the top-bar box is rebuilt empty on each show
-            const box = ui.landingRoot?.querySelector("#stlp_search");
-            if (box) box.value = "";
-        }
+        gridState.shown = PAGE_SIZE;
+        gridState.sort = currentSettings().defaultSort ?? "newest";
+        gridState.search = ""; // the top-bar box is rebuilt empty on each show
         renderGrid(container);
     } catch (err) {
         console.error(`[${extensionName}] Character grid load failed:`, err);

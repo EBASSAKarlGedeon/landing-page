@@ -1,58 +1,22 @@
 // Chat list data: one request to /api/chats/recent, plus the cache.
-// This module is the ONLY place that owns the cached request.
+// This module is the ONLY place that owns chatDataPromise.
 // Everyone else goes through getChatData() — that's what prevents
 // the "await-ternary returned a Promise" class of bug for good.
-//
-// A deleted chat simply is not in the next read: entries are built only from
-// chats the server lists, and anything that can change that list drops the
-// cache (see refresh.js). Nothing here remembers a chat that is gone.
-import { getContext } from "../../../../extensions.js";
+import { extension_settings, getContext } from "../../../../extensions.js";
 import { extensionName, RECENT_FETCH_MAX } from "./config.js";
 import { prettyChatName, chatKey, parseTimestamp } from "./helpers.js";
 
-// Bumped by every invalidation. A load that started under an older generation
-// is never adopted as the cache, so a delete that lands mid-request cannot be
-// undone by the response that raced it.
-let generation = 0;
-let cached = { promise: null, scope: null, generation: -1 };
-
-/** Which conversation the page belongs to ("char:null|-1" while on the landing page). */
-export function currentScope() {
-    const ctx = getContext() || {};
-    const chid = Number.isInteger(ctx.chatId) ? ctx.chatId : -1;
-    const groupId = ctx.groupId ?? null;
-    if (groupId) return `group:${groupId}|${chid}`;
-    const avatar = ctx.characters?.[ctx.characterId]?.avatar ?? "null";
-    return `char:${avatar}|${chid}`;
-}
-
-/** Drop the cache. Always honoured: callers never pass a scope that could skip it. */
-export function invalidateChatData() {
-    generation++;
-}
+let chatDataPromise = null;
 
 export function getChatData() {
-    const scope = currentScope();
-    if (cached.promise && cached.scope === scope && cached.generation === generation) {
-        return cached.promise;
+    if (!chatDataPromise) {
+        chatDataPromise = loadAllChatData();
     }
-
-    const record = { scope, generation, promise: null };
-    record.promise = loadAllChatData().catch(err => {
-        if (cached === record) cached = { promise: null, scope: null, generation: -1 };
-        throw err;
-    });
-    cached = record;
-    return record.promise;
+    return chatDataPromise;
 }
 
-/**
- * Whether an entry still describes a chat the page can open.
- * Entries are only built for chats the server lists, so this is a cheap
- * invariant at the render boundary rather than remembered state.
- */
-export function isChatLive(entry) {
-    return Boolean(entry && entry.chat && (entry.character || entry.group));
+export function invalidateChatData() {
+    chatDataPromise = null;
 }
 
 async function fetchRecentChats() {

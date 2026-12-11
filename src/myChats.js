@@ -2,7 +2,7 @@
 // Privacy rule: chats whose character carries an excluded tag are hidden.
 import { extension_settings } from "../../../../extensions.js";
 import { extensionName } from "./config.js";
-import { getChatData, isChatLive } from "./chatData.js";
+import { getChatData } from "./chatData.js";
 import { renderChatCard } from "./chatCards.js";
 import { showAllChatsModal } from "./allChatsModal.js";
 import { isEntryExcluded } from "./tagFilter.js";
@@ -23,7 +23,7 @@ export async function renderMyChats(container) {
     }
 
     // Privacy rule: excluded tags hide their chats too.
-    const visible = allChats.filter(e => isChatLive(e) && !isEntryExcluded(e));
+    const visible = allChats.filter(e => !isEntryExcluded(e));
 
     if (visible.length === 0) {
         container.innerHTML = allChats.length > 0

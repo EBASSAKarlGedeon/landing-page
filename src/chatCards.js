@@ -9,6 +9,7 @@ export function renderChatCard(entry) {
     const name = character?.name || group?.name || "Unknown";
     const msgCount = chat.chat_items ?? 0;
     const isGroup = !!group;
+
     const avatarInner = isGroup
         ? `<div class="stlp-chat-avatar-fallback">${escapeHtml((name || "?").trim().charAt(0).toUpperCase())}</div>`
         : `<img class="stlp-chat-avatar" src="${ctx.getThumbnailUrl("avatar", character.avatar)}" alt="" loading="lazy"

@@ -6,10 +6,6 @@ export const extensionFolderPath = `scripts/extensions/third-party/${extensionNa
 // How many chats to index from the server ("recent" list)
 export const RECENT_FETCH_MAX = 200;
 
-// Wait this long after a burst of ST events (a single delete can fire one per
-// chat file) before re-rendering, so the landing page repaints once, not N times.
-export const RENDER_DEBOUNCE_MS = 120;
-
 // Everything the Appearance panel controls. Exported/imported as a "theme".
 export const appearanceDefaults = {
     // Colors

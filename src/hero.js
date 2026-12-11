@@ -2,7 +2,7 @@
 // for the most recent chat.
 import { extension_settings, getContext } from "../../../../extensions.js";
 import { extensionName } from "./config.js";
-import { getChatData, waitForCharacters, isChatLive } from "./chatData.js";
+import { getChatData, waitForCharacters } from "./chatData.js";
 import { openEntry } from "./chatActions.js";
 import { isEntryExcluded, isCharacterExcluded } from "./tagFilter.js";
 import { escapeHtml } from "./helpers.js";
@@ -57,7 +57,7 @@ export async function renderHero(container) {
             getChatData().catch(() => []),
         ]);
         const chars = characters.filter(c => !isCharacterExcluded(c));
-        const chats = allChats.filter(e => isChatLive(e) && !isEntryExcluded(e));
+        const chats = allChats.filter(e => !isEntryExcluded(e));
         const favs = chars.filter(c => c.fav).length;
 
         container.querySelector(".stlp-stats").innerHTML =
@@ -65,8 +65,6 @@ export async function renderHero(container) {
             stat(ICONS.chat, chats.length, "chats") +
             stat(ICONS.heart, favs, "favorites");
 
-        // The newest chat, or none at all (a deleted chat is simply not in the
-        // list any more).
         const latest = chats[0];
         if (latest) {
             const name = latest.character?.name || latest.group?.name || "chat";

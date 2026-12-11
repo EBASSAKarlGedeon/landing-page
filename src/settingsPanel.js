@@ -155,7 +155,7 @@ function tabHtml(id) {
                 ${row("Section order", segmented("sectionOrder", [["chats-first", "Chats first"], ["characters-first", "Characters first"]]))}
                 ${row("Density", segmented("density", [["compact", "Compact"], ["comfortable", "Cozy"], ["spacious", "Airy"]]))}
                 ${row("Chats shown in My Chats", range("chatsShown", 1, 50, 1))}
-                ${row("Default sort", select("defaultSort", [["newest", "Newest first"], ["oldest", "Oldest first"], ["name", "Name (A–Z)"], ["favorites", "Favorites first"]]))}
+                ${row("Default sort", select("defaultSort", [["newest", "Newest first"], ["oldest", "Oldest first"], ["name", "Name (A–Z)"]]))}
             </div>`;
         case "cards": return `
             <div class="stlp-settings-group">
@@ -212,8 +212,6 @@ function afterChange(key) {
     const root = ui.landingRoot;
     if (!root) return;
     if (key === "chatsShown") renderMyChats(root.querySelector("#stlp_my_chats"));
-    // Default sort is read when the grid is (re)built, not on every render.
-    if (key === "defaultSort") renderCharacterGrid(root.querySelector("#stlp_characters"), { resetView: true });
     if (key === "heroTitle") refreshHeroTitle(root.querySelector("#stlp_hero"));
 }
 
@@ -221,9 +219,9 @@ function rerenderAll() {
     const root = ui.landingRoot;
     if (!root) return;
     applyAppearance(root);
-    renderCharacterGrid(root.querySelector("#stlp_characters"));
     renderHero(root.querySelector("#stlp_hero"));
     renderMyChats(root.querySelector("#stlp_my_chats"));
+    renderCharacterGrid(root.querySelector("#stlp_characters"));
 }
 
 // ---------- panel ----------

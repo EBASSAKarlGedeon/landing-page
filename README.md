@@ -76,22 +76,6 @@ The settings panel was rebuilt as a tabbed panel. Changes apply instantly and ar
 - **Export / import themes** as JSON, to share your look
 - **Reset appearance** (keeps your tag filter and other settings) or **reset everything**
 
-### Staying current
-
-The page used to be a snapshot: once shown, it never noticed a chat being deleted, a character being removed or a chat being renamed until you reloaded SillyTavern.
-
-- **Live updates.** Deleting or renaming a chat, editing a character, importing one or deleting one updates the page in place, without a reload and without resetting your sort, search or paging.
-- **The page never reappears by itself.** It is only shown when a chat is *closed* — never while you are chatting with one. Nothing an event does can bring it back over an open chat.
-- **A deleted chat simply disappears.** Deleting a chat is your own action, so its card is gone: no dashed card, no extra confirmation. That holds whether you deleted it from the page, from SillyTavern's own recent chats, or from another device.
-- **One load per show.** Every event refetches a chat list that was stale, but a burst of events (deleting a character emits one per chat) is rendered once, on the next frame.
-- **Favorites** now have their own sort ("Favorites first") and the heart reacts correctly when SillyTavern stores the flag as text.
-
-### Under the hood: live refresh
-
-- **`src/refresh.js`** (new): the single place that decides when the page re-renders. It subscribes to SillyTavern's chat and character events, so no other module calls a render on its own.
-- **`src/chatData.js`**: one cached list per "scope", invalidated on every change event; a load that started before a change is never adopted into the cache. Entries are built only from chats SillyTavern still lists, so a deleted chat has nothing left to render — the page remembers no "deleted" state at all.
-- **`public/script.js`** (core): `CHARACTER_PAGE_LOADED` fires after every character-list print, and the delete path goes through it — that's how removing a character and its chat files is noticed. Deleting a *group* has no such event, so group chats are re-read when the page is shown.
-
 ### Under the hood
 
 - **`src/appearance.js`** (new): theme presets plus `applyAppearance()`. It turns the settings into CSS variables and root classes, so visual changes never need a re-render.
