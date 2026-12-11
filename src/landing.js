@@ -14,6 +14,7 @@ import { showSettingsPanel } from "./settingsPanel.js";
 import { openForgeStudio, probeForge } from "./forge.js";
 import { applyAppearance } from "./appearance.js";
 import { renderHero } from "./hero.js";
+import { prepareLanding } from "./refresh.js";
 
 // ---------- ST top bar toggle ----------
 
@@ -138,6 +139,11 @@ export function showLanding() {
 
     applyAppearance(ui.landingRoot); // theme vars, background, custom CSS
     applyStBarState(); // hides or shows #sheld + offsets per saved setting
+
+    // Start the one chat-list load of this landing session (every section below
+    // shares it). Without the call nothing was invalidated while a chat was
+    // open, so this is the only request the show costs.
+    prepareLanding().catch(() => {});
 
     renderHero(ui.landingRoot.querySelector("#stlp_hero"));
     const chatsContainer = ui.landingRoot.querySelector("#stlp_my_chats");

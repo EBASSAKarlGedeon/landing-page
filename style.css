@@ -106,6 +106,8 @@
 }
 
 /* ---- Visibility toggles ---- */
+/* Hiding the hero must win over its own `display: flex` (same specificity, so
+   order decides — that rule lives further up the file). */
 #landing_page_root.stlp-hide-hero .stlp-hero,
 #landing_page_root.stlp-hide-stats .stlp-stats,
 #landing_page_root.stlp-hide-desc .stlp-char-desc,

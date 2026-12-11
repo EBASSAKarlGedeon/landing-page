@@ -1,7 +1,7 @@
 // The "View all" modal: every chat in a grid, with a live filter.
 import { extensionName } from "./config.js";
 import { ui } from "./state.js";
-import { getChatData } from "./chatData.js";
+import { getChatData, isChatLive } from "./chatData.js";
 import { renderChatCard } from "./chatCards.js";
 import { isEntryExcluded } from "./tagFilter.js";
 
@@ -81,7 +81,7 @@ export function showAllChatsModal() {
 
     (async () => {
         try {
-            const allChats = (await getChatData()).filter(e => !isEntryExcluded(e));
+            const allChats = (await getChatData()).filter(e => isChatLive(e) && !isEntryExcluded(e));
             renderList(allChats, allChats.length);
             searchInput.addEventListener("input", () => {
                 const q = searchInput.value.trim();
