@@ -6,7 +6,7 @@ import { getContext } from "../../../../extensions.js";
 import { extensionName } from "./config.js";
 import { ui } from "./state.js";
 import { escapeHtml, parseTimestamp } from "./helpers.js";
-import { getChatData } from "./chatData.js";
+import { getChatData, isChatLive, waitForCharacters } from "./chatData.js";
 import { openEntry } from "./chatActions.js";
 import { getFullAvatarUrl } from "./characterCards.js";
 import { scrollToLastMessage } from "./chatActions.js";
@@ -133,6 +133,18 @@ function onDetailsEsc(e) {
 export async function showCharacterDetails(character) {
     if (!ui.landingRoot || ui.characterDetailsRoot) return;
 
+    // Read the live character object: edits and renames since the grid was drawn
+    // belong here. Unshallow first, since a lazily loaded character has no lore.
+    await waitForCharacters();
+    const index = (getContext().characters || []).findIndex(c => c.avatar === character.avatar);
+    if (index !== -1) {
+        const live = getContext().characters[index];
+        if (live.shallow && typeof getContext().unshallowCharacter === "function") {
+            await getContext().unshallowCharacter(index).catch(() => {});
+        }
+        character = getContext().characters[index] || character;
+    }
+
     ui.characterDetailsRoot = document.createElement("div");
     ui.characterDetailsRoot.className = "stlp-modal-overlay";
     ui.characterDetailsRoot.innerHTML = `
@@ -188,7 +200,7 @@ export async function showCharacterDetails(character) {
     const resumeBtn = ui.characterDetailsRoot.querySelector(".stlp-details-resume");
     try {
         const allChats = await getChatData().catch(() => []);
-        const latest = allChats.find(e => e.character?.avatar === character.avatar) || null;
+        const latest = allChats.find(e => e.character?.avatar === character.avatar && isChatLive(e)) || null;
         if (latest) {
             resumeBtn.style.display = "";
             resumeBtn.addEventListener("click", () => openEntry(latest));
@@ -204,7 +216,7 @@ export async function showCharacterDetails(character) {
             const characterId = ctx.characters.findIndex(c => c.avatar === character.avatar);
             if (characterId === -1) throw new Error("Character not found");
             const hadChats = (await getChatData().catch(() => []))
-                .some(e => e.character?.avatar === character.avatar);
+                .some(e => e.character?.avatar === character.avatar && isChatLive(e));
             await ctx.selectCharacterById(characterId);
             if (hadChats) {
                 if (typeof scriptModule.doNewChat !== "function") {
